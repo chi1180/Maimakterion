@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src app:; style-src app: 'unsafe-inline'; font-src app:; img-src app: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'"
+    />
+    <title>Maimakterion</title>
+    <link rel="stylesheet" href="vendor/katex.min.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="viewport">
+      <div id="messages" role="log" aria-live="polite">
+        <section id="empty" class="empty">
+          <h1>Maimakterion</h1>
+          <p>Chat with your local models through Ollama.</p>
+          <div id="empty-orb" class="empty-orb"></div>
+        </section>
+      </div>
+    </main>
+    <script src="renderer.js"></script>
+  </body>
+</html>

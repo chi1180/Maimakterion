@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Maimakterion
+Comment=Chat with local Ollama models
+Exec=Maimakterion
+Icon=io.github.chi1180.Maimakterion
+Terminal=false
+Type=Application
+Categories=Network;Chat;
+Keywords=chat;ollama;llm;ai;
+StartupNotify=true
