@@ -1,2 +1,3 @@
 /target
 /renderer/node_modules
+*.ui_part

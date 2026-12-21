@@ -30,6 +30,10 @@ pub struct Settings {
     /// Show the generation speed under each answer.
     #[serde(default = "default_true")]
     pub show_generation_speed: bool,
+    /// Index conversations for semantic search and allow opening the search
+    /// dialog. Existing settings without this field keep search enabled.
+    #[serde(default = "default_true")]
+    pub search_enabled: bool,
 }
 
 fn default_true() -> bool {
@@ -53,6 +57,7 @@ impl Default for Settings {
             show_generation_time: true,
             show_first_token_time: true,
             show_generation_speed: true,
+            search_enabled: true,
         }
     }
 }
@@ -155,6 +160,7 @@ mod tests {
         assert_eq!(settings.ollama_url, DEFAULT_OLLAMA_URL);
         assert_eq!(settings.num_ctx, DEFAULT_NUM_CTX);
         assert!(settings.default_model.is_none());
+        assert!(settings.search_enabled);
     }
 
     #[test]
@@ -168,6 +174,7 @@ mod tests {
             show_generation_time: false,
             show_first_token_time: true,
             show_generation_speed: false,
+            search_enabled: false,
         };
         save_to(&path, &settings).unwrap();
         let loaded = load_from(&path);
@@ -177,6 +184,7 @@ mod tests {
         assert!(!loaded.show_generation_time);
         assert!(loaded.show_first_token_time);
         assert!(!loaded.show_generation_speed);
+        assert!(!loaded.search_enabled);
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -196,10 +204,13 @@ mod tests {
             show_generation_time: false,
             show_first_token_time: false,
             show_generation_speed: true,
+            search_enabled: true,
         });
+        assert!(settings.search_enabled);
         assert_eq!(settings.ollama_url, DEFAULT_OLLAMA_URL);
         assert_eq!(settings.num_ctx, DEFAULT_NUM_CTX);
         assert!(settings.default_model.is_none());
+        assert!(settings.search_enabled);
         assert!(!settings.show_generation_time);
         assert!(!settings.show_first_token_time);
         assert!(settings.show_generation_speed);

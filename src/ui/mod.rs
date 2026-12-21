@@ -1,0 +1,10 @@
+pub(crate) mod chat;
+pub(crate) mod composer;
+pub(crate) mod context;
+pub(crate) mod details;
+pub(crate) mod dialogs;
+pub(crate) mod events;
+pub(crate) mod models;
+pub(crate) mod sidebar;
+pub(crate) mod style;
+pub(crate) mod window;

@@ -243,7 +243,81 @@ function escapeHtml(text) {
 }
 
 function renderInto(body, source) {
+  const selection = captureSelection(body);
+  const scrollTop = body.scrollTop;
   body.innerHTML = DOMPurify.sanitize(md.render(source));
+  if (body.scrollTop !== scrollTop) body.scrollTop = scrollTop;
+  restoreSelection(selection, body);
+}
+
+// Streaming replaces a body's innerHTML on every animation tick. Keep any
+// active selection inside that body alive by recording its endpoints as text
+// offsets from the start of the container, then mapping them back afterwards.
+function textOffsetAt(container, node, offset) {
+  const range = document.createRange();
+  range.setStart(container, 0);
+  range.setEnd(node, offset);
+  return range.toString().length;
+}
+
+function locateTextOffset(container, target) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let remaining = Math.max(0, target);
+  let last = null;
+  let node = walker.nextNode();
+  while (node) {
+    const length = node.nodeValue ? node.nodeValue.length : 0;
+    if (remaining <= length) return { node, offset: remaining };
+    remaining -= length;
+    last = node;
+    node = walker.nextNode();
+  }
+  if (last) return { node: last, offset: last.nodeValue.length };
+  return { node: container, offset: container.childNodes.length };
+}
+
+function captureSelection(container) {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+    return null;
+  }
+  const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+  if (!anchorNode || !focusNode) return null;
+
+  const capturePoint = (node, offset) => {
+    if (node === container || container.contains(node)) {
+      return { local: true, offset: textOffsetAt(container, node, offset) };
+    }
+    return { local: false, node, offset };
+  };
+  const anchor = capturePoint(anchorNode, anchorOffset);
+  const focus = capturePoint(focusNode, focusOffset);
+  if (!anchor.local && !focus.local) return null;
+  return { anchor, focus };
+}
+
+function restoreSelection(saved, container) {
+  if (!saved) return;
+  const resolve = (point) =>
+    point.local
+      ? locateTextOffset(container, point.offset)
+      : { node: point.node, offset: point.offset };
+  const anchor = resolve(saved.anchor);
+  const focus = resolve(saved.focus);
+  if (!anchor.node.isConnected || !focus.node.isConnected) return;
+  const selection = window.getSelection();
+  if (!selection) return;
+  try {
+    selection.setBaseAndExtent(
+      anchor.node,
+      anchor.offset,
+      focus.node,
+      focus.offset,
+    );
+  } catch (_err) {
+    // A structure change (for example an unfinished code fence) can move an
+    // endpoint out of range; dropping the selection is preferable to throwing.
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -252,6 +326,10 @@ function renderInto(body, source) {
 
 function isNearBottom(el = viewport) {
   return el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+}
+
+function isAtBottom(el, tolerance = 2) {
+  return el.scrollHeight - el.scrollTop - el.clientHeight <= tolerance;
 }
 
 function scrollToBottom(el = viewport) {
@@ -652,6 +730,9 @@ function beginAssistant(index) {
     thinkingSource: "",
     thinkingStartedAt: 0,
     thinkingDone: false,
+    thinkingFollow: true,
+    pendingFinishThinking: false,
+    finishRequested: false,
   };
   activateOrb(orb);
   refreshOrbStates();
@@ -687,6 +768,35 @@ function ensureThinking() {
   assistant.thinkingBody = body;
   assistant.thinkingSummary = summary;
   assistant.thinkingStartedAt = performance.now();
+  assistant.thinkingFollow = true;
+
+  // Follow the live tail only while the reader stays at the bottom. Scrolling
+  // up turns follow off; scrolling back to the very bottom turns it on again.
+  body.addEventListener(
+    "scroll",
+    () => {
+      if (
+        !assistant ||
+        assistant.thinkingBody !== body ||
+        !assistant.thinkingEl ||
+        !assistant.thinkingEl.open
+      ) {
+        return;
+      }
+      assistant.thinkingFollow = isAtBottom(body);
+    },
+    { passive: true },
+  );
+  body.addEventListener(
+    "wheel",
+    (event) => {
+      if (!assistant || assistant.thinkingBody !== body) return;
+      if (event.deltaY < 0 && body.scrollHeight > body.clientHeight + 1) {
+        assistant.thinkingFollow = false;
+      }
+    },
+    { passive: true },
+  );
 
   // Opening the block mid-stream jumps to the live tail; renderAssistant
   // then keeps it stuck there until the reader scrolls up. A finished
@@ -700,6 +810,7 @@ function ensureThinking() {
     ) {
       return;
     }
+    assistant.thinkingFollow = true;
     scrollToBottom(body);
   });
 }
@@ -714,6 +825,11 @@ function appendThinking(text) {
 
 function finishThinking() {
   if (!assistant || !assistant.thinkingEl || assistant.thinkingDone) return;
+  if (selectionPointerDown) {
+    assistant.pendingFinishThinking = true;
+    return;
+  }
+  assistant.pendingFinishThinking = false;
   assistant.thinkingDone = true;
   renderInto(assistant.thinkingBody, assistant.thinkingSource);
   const seconds = Math.max(
@@ -726,28 +842,36 @@ function finishThinking() {
 
 function renderAssistant() {
   if (!assistant) return;
+  if (selectionPointerDown) {
+    deferredRender = true;
+    return;
+  }
   const atBottom = isNearBottom();
   // The thinking block is its own scroll container, so it sticks to its
   // bottom independently of the main viewport: scrolling up inside the
-  // block pauses follow, scrolling back down resumes it.
+  // block pauses follow, scrolling back down to the bottom resumes it.
   const thinking =
     assistant.thinkingEl && !assistant.thinkingDone
       ? assistant.thinkingBody
       : null;
   // Stickiness only applies while open (a closed block measures 0x0);
   // the body is still re-rendered while closed so opening shows it fresh.
-  const thinkingAtBottom =
-    thinking && assistant.thinkingEl.open ? isNearBottom(thinking) : false;
+  const thinkingFollow =
+    thinking && assistant.thinkingEl.open && assistant.thinkingFollow;
   renderInto(assistant.body, assistant.source);
   if (thinking) {
     renderInto(thinking, assistant.thinkingSource);
-    if (thinkingAtBottom) scrollToBottom(thinking);
+    if (thinkingFollow) scrollToBottom(thinking);
   }
   sourceByMessage.set(assistant.article, assistant.source);
   if (atBottom) scrollToBottom();
 }
 
 function scheduleRender() {
+  if (selectionPointerDown) {
+    deferredRender = true;
+    return;
+  }
   if (renderTimer) return;
   const now = performance.now();
   const wait = Math.max(0, 50 - (now - lastRenderAt));
@@ -783,6 +907,10 @@ function setAssistant(text) {
 
 function finishAssistant() {
   if (!assistant) return;
+  if (selectionPointerDown) {
+    assistant.finishRequested = true;
+    return;
+  }
   if (assistant.thinkingEl && !assistant.thinkingDone) finishThinking();
   flushRender();
   assistant.article.classList.remove("streaming");
@@ -810,6 +938,7 @@ function reset() {
     window.clearTimeout(renderTimer);
     renderTimer = 0;
   }
+  deferredRender = false;
   deactivateOrb();
   assistant = null;
   editing = false;
@@ -823,6 +952,59 @@ function reset() {
     activateOrb(emptyOrb);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Selection during streaming                                          */
+/* ------------------------------------------------------------------ */
+
+// Replacing a markdown body while the reader is dragging a selection upsets
+// the browser's drag anchor. Hold streamed re-renders until the pointer is
+// released, then render once and restore the finished selection.
+let selectionPointerDown = false;
+let deferredRender = false;
+let deferredTimer = 0;
+
+function releaseSelectionPointer() {
+  if (!selectionPointerDown) return;
+  selectionPointerDown = false;
+  if (deferredTimer) window.clearTimeout(deferredTimer);
+  // Let WebKit finish applying the final selection from the pointer release
+  // before rebuilding the DOM and restoring it.
+  deferredTimer = window.setTimeout(() => {
+    deferredTimer = 0;
+    if (selectionPointerDown) return;
+    if (!assistant) {
+      deferredRender = false;
+      return;
+    }
+    if (assistant.finishRequested) {
+      deferredRender = false;
+      finishAssistant();
+      return;
+    }
+    if (assistant.pendingFinishThinking) finishThinking();
+    if (deferredRender) {
+      deferredRender = false;
+      flushRender();
+    }
+  }, 0);
+}
+
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (event.button !== 0) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest(".msg-body, .thinking-body")) return;
+    if (target.closest("button, a, summary")) return;
+    selectionPointerDown = true;
+  },
+  true,
+);
+document.addEventListener("pointerup", releaseSelectionPointer, true);
+document.addEventListener("pointercancel", releaseSelectionPointer, true);
+window.addEventListener("blur", releaseSelectionPointer);
 
 /* ------------------------------------------------------------------ */
 /* Clipboard                                                           */

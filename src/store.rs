@@ -106,6 +106,9 @@ pub struct Conversation {
     pub think: bool,
     #[serde(default)]
     pub pinned: bool,
+    /// Set when an answer finishes while another conversation is open.
+    #[serde(default)]
+    pub unread: bool,
     #[serde(default)]
     pub updated_at: u64,
     #[serde(default)]
@@ -124,6 +127,7 @@ impl Conversation {
             model,
             think: true,
             pinned: false,
+            unread: false,
             updated_at: now_millis(),
             messages: Vec::new(),
         }

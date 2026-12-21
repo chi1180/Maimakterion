@@ -15,6 +15,28 @@ const SCHEME: &str = "app";
 const HOST: &str = "bundle";
 const MESSAGE_HANDLER: &str = "maimakterion";
 
+/// Only ordinary web and mail links may be handed to the desktop launcher.
+/// Web content is untrusted model output, so schemes such as `file:` or
+/// `javascript:` must never reach the URI launcher.
+fn is_allowed_external_uri(uri: &str) -> bool {
+    let Some((scheme, rest)) = uri.split_once(':') else {
+        return false;
+    };
+    if scheme.is_empty() || rest.is_empty() {
+        return false;
+    }
+    if scheme
+        .chars()
+        .any(|ch| !(ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.')))
+    {
+        return false;
+    }
+    matches!(
+        scheme.to_ascii_lowercase().as_str(),
+        "http" | "https" | "mailto"
+    )
+}
+
 /// Numbers shown under one assistant answer. `None` values render as a dash.
 #[derive(Clone, Debug, Default)]
 pub struct ResponseFooterMetrics {
@@ -224,7 +246,9 @@ impl ChatRenderer {
                 return false;
             }
 
-            if action.navigation_type() == NavigationType::LinkClicked {
+            if action.navigation_type() == NavigationType::LinkClicked
+                && is_allowed_external_uri(&uri)
+            {
                 let launcher = gtk4::UriLauncher::new(&uri);
                 launcher.launch(None::<&gtk4::Window>, None::<&gio::Cancellable>, |result| {
                     if let Err(error) = result {
@@ -411,5 +435,25 @@ impl ChatRenderer {
                 size
             )),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_allowed_external_uri;
+
+    #[test]
+    fn external_links_allow_only_web_and_mail_schemes() {
+        assert!(is_allowed_external_uri("https://example.com/a?b=1"));
+        assert!(is_allowed_external_uri("http://example.com"));
+        assert!(is_allowed_external_uri("mailto:user@example.com"));
+        assert!(is_allowed_external_uri("HTTPS://example.com"));
+
+        assert!(!is_allowed_external_uri("file:///etc/passwd"));
+        assert!(!is_allowed_external_uri("javascript:alert(1)"));
+        assert!(!is_allowed_external_uri("app://bundle/index.html"));
+        assert!(!is_allowed_external_uri("ftp://example.com"));
+        assert!(!is_allowed_external_uri("not a uri"));
+        assert!(!is_allowed_external_uri("https:"));
     }
 }

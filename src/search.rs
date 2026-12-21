@@ -17,6 +17,7 @@ use crate::store::{Conversation, StoredMessage};
 use rusqlite::{Connection, OptionalExtension, params};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Once};
 use text_splitter::{ChunkConfig, TextSplitter};
 
@@ -729,6 +730,7 @@ pub struct Indexer {
     index_tx: async_channel::Sender<IndexCommand>,
     search_tx: async_channel::Sender<SearchCommand>,
     url: Arc<Mutex<String>>,
+    enabled: Arc<AtomicBool>,
 }
 
 impl Indexer {
@@ -737,27 +739,42 @@ impl Indexer {
         path: PathBuf,
         conversations_dir: PathBuf,
         ollama_url: String,
+        enabled: bool,
         events: async_channel::Sender<IndexEvent>,
     ) -> Self {
         let (index_tx, index_rx) = async_channel::unbounded();
         let (search_tx, search_rx) = async_channel::unbounded();
         let url = Arc::new(Mutex::new(ollama_url));
+        let enabled = Arc::new(AtomicBool::new(enabled));
         {
             let url = url.clone();
+            let enabled = enabled.clone();
             let path = path.clone();
             std::thread::spawn(move || {
-                run_index_worker(path, conversations_dir, url, index_rx, events)
+                run_index_worker(path, conversations_dir, url, enabled, index_rx, events)
             });
         }
         {
             let url = url.clone();
-            std::thread::spawn(move || run_search_worker(path, url, search_rx));
+            let enabled = enabled.clone();
+            std::thread::spawn(move || run_search_worker(path, url, enabled, search_rx));
         }
         Self {
             index_tx,
             search_tx,
             url,
+            enabled,
         }
+    }
+
+    /// Turns background indexing and semantic search on or off.
+    pub fn set_enabled(&self, enabled: bool) {
+        self.enabled.store(enabled, Ordering::Relaxed);
+    }
+
+    /// Whether search and indexing are currently enabled.
+    pub fn is_enabled(&self) -> bool {
+        self.enabled.load(Ordering::Relaxed)
     }
 
     /// Points the workers at a new Ollama address after Preferences change.
@@ -769,6 +786,9 @@ impl Indexer {
 
     /// Re-embeds one conversation, skipping messages that did not change.
     pub fn index(&self, conversation: Conversation) {
+        if !self.is_enabled() {
+            return;
+        }
         let _ = self
             .index_tx
             .send_blocking(IndexCommand::Index(conversation));
@@ -783,6 +803,9 @@ impl Indexer {
 
     /// Indexes only conversations whose messages changed since last time.
     pub fn reconcile(&self, conversation_ids: Vec<String>) {
+        if !self.is_enabled() {
+            return;
+        }
         let _ = self
             .index_tx
             .send_blocking(IndexCommand::Reconcile(conversation_ids));
@@ -790,6 +813,9 @@ impl Indexer {
 
     /// Re-embeds everything from scratch.
     pub fn rebuild(&self, conversation_ids: Vec<String>) {
+        if !self.is_enabled() {
+            return;
+        }
         let _ = self
             .index_tx
             .send_blocking(IndexCommand::Rebuild(conversation_ids));
@@ -807,6 +833,12 @@ impl Indexer {
     /// Runs one hybrid search. The reply arrives on the returned channel.
     pub fn search(&self, query: String, limit: usize) -> async_channel::Receiver<SearchReply> {
         let (reply_tx, reply_rx) = async_channel::bounded(1);
+        if !self.is_enabled() {
+            let _ = reply_tx.send_blocking(SearchReply::Error(
+                "Search is disabled in Preferences.".to_string(),
+            ));
+            return reply_rx;
+        }
         let _ = self.search_tx.send_blocking(SearchCommand::Search {
             query,
             limit,
@@ -821,6 +853,7 @@ fn run_index_worker(
     path: PathBuf,
     conversations_dir: PathBuf,
     url: Arc<Mutex<String>>,
+    enabled: Arc<AtomicBool>,
     rx: async_channel::Receiver<IndexCommand>,
     events: async_channel::Sender<IndexEvent>,
 ) {
@@ -843,6 +876,9 @@ fn run_index_worker(
     while let Ok(command) = rx.recv_blocking() {
         match command {
             IndexCommand::Index(conversation) => {
+                if !enabled.load(Ordering::Relaxed) {
+                    continue;
+                }
                 if let Err(error) = index_one(&mut index, &runtime, &client, &url, &conversation) {
                     eprintln!("search: could not index {}: {error}", conversation.id);
                     let _ = events.send_blocking(IndexEvent::Failed(error));
@@ -854,6 +890,9 @@ fn run_index_worker(
                 }
             }
             IndexCommand::Reconcile(conversation_ids) => {
+                if !enabled.load(Ordering::Relaxed) {
+                    continue;
+                }
                 batch(
                     &mut index,
                     &runtime,
@@ -861,10 +900,14 @@ fn run_index_worker(
                     &url,
                     &conversations_dir,
                     conversation_ids,
+                    &enabled,
                     &events,
                 );
             }
             IndexCommand::Rebuild(conversation_ids) => {
+                if !enabled.load(Ordering::Relaxed) {
+                    continue;
+                }
                 if let Err(error) = index.clear() {
                     eprintln!("search: could not clear index: {error}");
                 }
@@ -875,6 +918,7 @@ fn run_index_worker(
                     &url,
                     &conversations_dir,
                     conversation_ids,
+                    &enabled,
                     &events,
                 );
             }
@@ -887,6 +931,7 @@ fn run_index_worker(
 fn run_search_worker(
     path: PathBuf,
     url: Arc<Mutex<String>>,
+    enabled: Arc<AtomicBool>,
     rx: async_channel::Receiver<SearchCommand>,
 ) {
     let index = match SearchIndex::open_reader(&path) {
@@ -912,8 +957,12 @@ fn run_search_worker(
                 limit,
                 reply,
             } => {
-                let _ =
-                    reply.send_blocking(run_search(&index, &runtime, &client, &url, &query, limit));
+                let result = if enabled.load(Ordering::Relaxed) {
+                    run_search(&index, &runtime, &client, &url, &query, limit)
+                } else {
+                    SearchReply::Error("Search is disabled in Preferences.".to_string())
+                };
+                let _ = reply.send_blocking(result);
             }
             SearchCommand::Count { reply } => {
                 let _ = reply.send_blocking(index.chunk_count().unwrap_or(0));
@@ -924,6 +973,7 @@ fn run_search_worker(
 
 /// Index a list of conversations, reading each one from disk as it is reached
 /// so the whole corpus is never held in memory at once.
+#[allow(clippy::too_many_arguments)]
 fn batch(
     index: &mut SearchIndex,
     runtime: &tokio::runtime::Runtime,
@@ -931,12 +981,16 @@ fn batch(
     url: &Arc<Mutex<String>>,
     conversations_dir: &Path,
     conversation_ids: Vec<String>,
+    enabled: &AtomicBool,
     events: &async_channel::Sender<IndexEvent>,
 ) {
     let total = conversation_ids.len();
     let mut indexed = 0usize;
     let mut failed = 0usize;
     for (position, id) in conversation_ids.iter().enumerate() {
+        if !enabled.load(Ordering::Relaxed) {
+            break;
+        }
         if let Some(conversation) = crate::store::load_one_in(conversations_dir, id) {
             // Fast path: nothing changed since the last pass, so there is no
             // need to even plan the conversation.
