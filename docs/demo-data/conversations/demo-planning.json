@@ -5,12 +5,12 @@
   "think": false,
   "pinned": false,
   "unread": true,
-  "updated_at": 1766275080000,
+  "updated_at": 1798767300000,
   "messages": [
     {
       "role": "user",
-      "content": "Draft a short weekly plan: docs, tests, release.",
-      "display": "Draft a short weekly plan: docs, tests, release.",
+      "content": "Draft a detailed weekly plan for docs, tests and the 0.2 release. Use a table and a checklist.",
+      "display": null,
       "files": [],
       "images": [],
       "image_names": [],
@@ -18,12 +18,22 @@
     },
     {
       "role": "assistant",
-      "content": "Here is a compact plan:\n\n- **Mon** — finish README and screenshots\n- **Tue** — run the full test suite, fix regressions\n- **Wed** — review open issues and label them\n- **Thu** — cut the release, write the changelog\n- **Fri** — soak the release build, no new features",
+      "content": "## Week of 4–8 January 2027\n\n| Day | Focus | Deliverable |\n|---|---|---|\n| Mon | README and screenshots | All six screenshots linked from the README |\n| Tue | Regression tests | `cargo test` green on Linux and Flatpak |\n| Wed | Issue triage | Labels and milestones cleaned up |\n| Thu | Release cut | Tag `v0.2.0`, changelog, Flatpak bundle |\n| Fri | Soak test | 24 h run with the release binary, no new features |\n\n### Checklist\n\n- [x] Refresh demo data and screenshots\n- [x] Confirm the Flatpak build uses vendored crates\n- [ ] Run the full test suite: `cargo test --all-targets`\n- [ ] Write release notes from the closed milestone\n- [ ] Tag the release and wait for the GitHub workflow\n\n**Risks:** the semantic search index rebuild needs `nomic-embed-text`; if Ollama is offline, ship the release with search indexing paused and rebuild on first launch.",
       "display": null,
       "files": [],
       "images": [],
       "image_names": [],
-      "metrics": null
+      "metrics": {
+        "prompt_eval_count": 84,
+        "eval_count": 176,
+        "total_duration": 2880000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2100000000,
+        "first_any_token_secs": 0.38,
+        "first_content_token_secs": 0.38,
+        "total_elapsed_secs": 2.88
+      }
     }
   ]
 }

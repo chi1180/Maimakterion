@@ -1,0 +1,39 @@
+{
+  "id": "demo-git-rebase",
+  "title": "Rebasing a feature branch safely",
+  "model": "qwen4:latest",
+  "think": false,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1795828200000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "How do I rebase a long-lived feature branch safely without breaking shared history?",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "## Rule zero\n\nNever rewrite commits that other people have already pulled. Rebase only your private branch — if it is shared, merge `main` into it instead.\n\n## Safe workflow\n\n```bash\ngit switch feature/search\ngit fetch origin\ngit branch backup/feature-search        # safety net before rewriting\ngit rebase -i origin/main                # resolve conflicts commit by commit\ncargo test --all-targets                 # verify the rebased tree\ngit push --force-with-lease origin feature/search\n```\n\n`--force-with-lease` refuses to overwrite the remote if someone else pushed in the meantime.\n\n## Conflict checklist\n\n- [x] Make a backup branch first\n- [ ] Resolve each conflict in the working tree, then `git add <file>`\n- [ ] Continue with `git rebase --continue`\n- [ ] Compare against the backup: `git diff backup/feature-search..HEAD`\n- [ ] Abort and restore with `git rebase --abort` if anything looks wrong\n\n| Situation | Command |\n|---|---|\n| Pause and inspect a conflict | `git status` |\n| Skip an empty commit | `git rebase --skip` |\n| Reword the last commit | `git commit --amend` |\n| Undo the whole rebase | `git reset --hard backup/feature-search` |\n\nThe tree before and after the rebase should contain identical content (`git diff` empty); only commit hashes and parents change.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 92,
+        "eval_count": 232,
+        "total_duration": 3330000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2480000000,
+        "first_any_token_secs": 0.45,
+        "first_content_token_secs": 0.45,
+        "total_elapsed_secs": 3.33
+      }
+    }
+  ]
+}

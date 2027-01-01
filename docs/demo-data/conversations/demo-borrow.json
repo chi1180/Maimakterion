@@ -5,7 +5,7 @@
   "think": false,
   "pinned": false,
   "unread": false,
-  "updated_at": 1766102400000,
+  "updated_at": 1798520700000,
   "messages": [
     {
       "role": "user",
@@ -18,12 +18,22 @@
     },
     {
       "role": "assistant",
-      "content": "Because `v.push(4)` may need to reallocate the buffer, which would invalidate the borrow `first`. Rust forbids holding a shared borrow across a call that could mutably borrow the same value (`&Vec` outlives the `push`). Fixes: read the value before pushing, clone it, or use `Vec::try_reserve` style patterns where the borrow can be proven stable.",
+      "content": "`v.push(4)` may reallocate the buffer, which would invalidate the reference held in `first`. Rust therefore forbids keeping a shared borrow alive across a call that takes `&mut v`.\n\nThe borrow checker sees:\n\n1. `v.push(4)` borrows `v` mutably.\n2. `first` is still used later in `println!`.\n3. Shared and mutable borrows cannot overlap.\n\n## Fixes\n\n```rust\n// 1. Read the value first (it is Copy).\nlet mut v = vec![1, 2, 3];\nlet first = v[0];\nv.push(4);\nprintln!(\"{first}\");\n\n// 2. Or clone the string if the element is not Copy.\nlet mut names = vec![String::from(\"ada\")];\nlet first = names[0].clone();\nnames.push(String::from(\"grace\"));\nprintln!(\"{first}\");\n```\n\n| Option | Allocates | Use when |\n|---|---|---|\n| Copy the element | No | Small `Copy` type such as `i32` |\n| `clone()` | Yes | Expensive owned element |\n| Take the borrow later | No | You do not need the value before the mutation |\n\nIf you need to hold many references while mutating, restructure around indices or `Rc<RefCell<T>>` rather than raw references.",
       "display": null,
       "files": [],
       "images": [],
       "image_names": [],
-      "metrics": null
+      "metrics": {
+        "prompt_eval_count": 88,
+        "eval_count": 214,
+        "total_duration": 3050000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2220000000,
+        "first_any_token_secs": 0.43,
+        "first_content_token_secs": 0.43,
+        "total_elapsed_secs": 3.05
+      }
     }
   ]
 }

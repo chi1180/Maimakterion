@@ -5,10 +5,16 @@ pub(crate) fn install() {
     css_provider.load_from_string(
         r#"
         .composer {
-            background-color: @theme_base_color;
+            /* Match the transparent message WebView, which shows the window
+               background behind it. */
+            background-color: transparent;
             border: 1px solid @borders;
             border-radius: 20px;
             padding: 6px 8px;
+        }
+        .composer textview,
+        .composer textview > text {
+            background-color: transparent;
         }
         .composer:focus-within {
             border-color: @theme_selected_bg_color;

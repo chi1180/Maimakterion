@@ -1,0 +1,39 @@
+{
+  "id": "demo-http2",
+  "title": "HTTP/2 flow control explained",
+  "model": "qwen4:latest",
+  "think": false,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1797061500000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Explain HTTP/2 flow control and how to debug window stalls.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "## Credit-based flow control\n\nEach stream and the connection share a receive window, measured in bytes. A sender may only transmit while it has credit:\n\n$$\\text{available} = \\text{window} - \\text{bytes in flight}$$\n\nThe receiver advertises its initial window in `SETTINGS_INITIAL_WINDOW_SIZE` (65,535 bytes by default). As the application consumes data it emits `WINDOW_UPDATE` frames to return credit. If the app stops reading, the window reaches zero and the sender must pause.\n\n## Frames to watch\n\n| Frame | Direction | Purpose |\n|---|---|---|\n| `SETTINGS` | both | Initial window, header table size |\n| `WINDOW_UPDATE` | receiver | Return credit for a stream or connection |\n| `DATA` | sender | Consumes credit by payload length |\n| `RST_STREAM` | either | Releases a stalled stream |\n\n## Debugging a stall\n\n```bash\n# Capture the first 200 frames of a stalled request\nsudo tcpdump -i any -w h2.pcap port 443 and host example.com\ntshark -r h2.pcap -Y http2 -T fields \\\n  -e frame.number -e http2.type -e http2.streamid -e http2.length | head -200\n```\n\nLook for a stream that receives `DATA` but never a matching `WINDOW_UPDATE`. Common causes are an application that buffers responses without draining them, or a proxy that forwards `DATA` but drops small window updates. Tune `http2_max_field_size`/buffer limits only after confirming the receiver actually reads the body.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 80,
+        "eval_count": 246,
+        "total_duration": 3500000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2640000000,
+        "first_any_token_secs": 0.46,
+        "first_content_token_secs": 0.46,
+        "total_elapsed_secs": 3.5
+      }
+    }
+  ]
+}

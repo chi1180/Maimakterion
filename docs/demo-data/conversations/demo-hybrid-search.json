@@ -1,0 +1,39 @@
+{
+  "id": "demo-hybrid-search",
+  "title": "Hybrid search with sqlite-vec and FTS5",
+  "model": "qwen4:latest",
+  "think": true,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1797733200000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "How do I combine sqlite-vec cosine similarity with FTS5 keyword search?",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "## Two rankings, one list\n\nVector search finds paraphrases; FTS5 finds exact names and identifiers. Run both halves, then fuse their rankings with reciprocal rank fusion:\n\n$$\\mathrm{RRF}(d) = \\sum_{r \\in R} \\frac{1}{k + \\mathrm{rank}_r(d)}, \\quad k = 60$$\n\n### Vector half\n\n```sql\nSELECT chunk_id, distance\nFROM chunk_vectors\nWHERE embedding MATCH ?1 AND k = 40\nORDER BY distance;\n```\n\n### Keyword half\n\n```sql\nSELECT rowid AS chunk_id, bm25(chunks_fts) AS rank\nFROM chunks_fts\nWHERE chunks_fts MATCH ?1\nORDER BY rank\nLIMIT 40;\n```\n\n## Fusion in Rust\n\n```rust\nuse std::collections::HashMap;\n\nfn fuse(rankings: &[Vec<i64>], k: f32) -> Vec<(i64, f32)> {\n    let mut scores: HashMap<i64, f32> = HashMap::new();\n    for ranking in rankings {\n        for (rank, id) in ranking.iter().enumerate() {\n            *scores.entry(*id).or_default() += 1.0 / (k + (rank + 1) as f32);\n        }\n    }\n    let mut out: Vec<_> = scores.into_iter().collect();\n    out.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());\n    out\n}\n```\n\n| Component | Strength | Weakness |\n|---|---|---|\n| `vec0` cosine | Meaning and paraphrase | Misses rare exact tokens |\n| FTS5 BM25 | Exact names, error codes | No synonym matching |\n| RRF | Scale-free fusion | Needs both halves to be sane |\n\nBoth tables can live in one SQLite file; WAL mode lets the reader answer queries while the indexer embeds new chunks.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 118,
+        "eval_count": 386,
+        "total_duration": 5020000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 3980000000,
+        "first_any_token_secs": 0.64,
+        "first_content_token_secs": 0.64,
+        "total_elapsed_secs": 5.02
+      }
+    }
+  ]
+}

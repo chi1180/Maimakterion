@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="data/io.github.chi1180.Maimakterion.svg" alt="Maimakterion icon" />
+</p>
+
 # Maimakterion
 
 A local GNOME chat client for [Ollama](https://ollama.com/), built with GTK4/libadwaita and Rust.

@@ -1,0 +1,39 @@
+{
+  "id": "demo-sql-window",
+  "title": "Window functions in SQLite",
+  "model": "qwen4:latest",
+  "think": true,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1798762320000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Write a SQLite query for a 7-day moving average and explain the window frame.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "## Query\n\n```sql\nSELECT\n    day,\n    value,\n    ROUND(\n        AVG(value) OVER (\n            ORDER BY day\n            RANGE BETWEEN INTERVAL 6 DAYS PRECEDING AND CURRENT ROW\n        ),\n        2\n    ) AS ma7\nFROM metrics\nORDER BY day;\n```\n\nSQLite supports `RANGE` frames with numeric offsets if `day` is stored as a Julian day or Unix epoch. If it is an ISO date string, switch to `ROWS BETWEEN 6 PRECEDING AND CURRENT ROW` — correct as long as there is exactly one row per day.\n\n## Why a frame matters\n\nThe moving average at time $t$ is\n\n$$\\bar{x}_t = \\frac{1}{n}\\sum_{k=t-6}^{t} x_k$$\n\nWithout an explicit `ORDER BY`, SQLite uses `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` only when an ordering is present; with no `ORDER BY` the frame is the entire partition, which silently turns a moving average into a global average.\n\n| Frame | Includes | Use when |\n|---|---|---|\n| `ROWS 6 PRECEDING` | 7 physical rows | One row per day, no gaps |\n| `RANGE 6 PRECEDING` | 7 days of values | Gaps or multiple rows per day |\n| Full partition | Every row | Running totals or global stats |\n\nThe `ROUND(..., 2)` keeps display noise down; the stored values remain full precision.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 142,
+        "eval_count": 238,
+        "total_duration": 3449999999,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2560000000,
+        "first_any_token_secs": 0.49,
+        "first_content_token_secs": 0.49,
+        "total_elapsed_secs": 3.45
+      }
+    }
+  ]
+}

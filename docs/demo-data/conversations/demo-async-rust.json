@@ -1,0 +1,67 @@
+{
+  "id": "demo-async-rust",
+  "title": "Async Rust with tokio tasks",
+  "model": "qwen4:latest",
+  "think": true,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1798765080000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Review this async Rust pattern and show a safer version with cancellation.\n\n```rust\nlet a = tokio::spawn(worker());\nlet b = tokio::spawn(other());\nlet (ra, rb) = tokio::join!(a, b);\n```",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "The pattern has two problems: a panic inside a `JoinHandle` is only reported when it is awaited, and `join!` waits for both tasks even if the first one fails.\n\n## Safer structure\n\n```rust\nuse tokio::task::JoinSet;\n\nasync fn run_all() -> anyhow::Result<(u32, u32)> {\n    let mut tasks = JoinSet::new();\n    tasks.spawn(async { worker().await });\n    tasks.spawn(async { other().await });\n\n    let mut results = Vec::new();\n    while let Some(outcome) = tasks.join_next().await {\n        // `outcome` is `Result<T, JoinError>`: panics and cancellation surface here.\n        results.push(outcome??);\n    }\n    Ok((results[0], results[1]))\n}\n```\n\n## Pitfalls at a glance\n\n| Pitfall | Symptom | Fix |\n|---|---|---|\n| Unawaited `JoinHandle` | Panic silently swallowed | Await it or use `JoinSet` |\n| Blocking inside async | Runtime stalls | `spawn_blocking` |\n| Dropping `JoinSet` | Tasks keep running | `tasks.abort_all()` explicitly |\n| Holding a `MutexGuard` across `.await` | Deadlock or compile error | Use `tokio::sync::Mutex` or narrow the scope |\n\nUse `tokio::select!` when you want to cancel the sibling tasks as soon as one finishes[^1].\n\n[^1]: `select!` drops the loser futures; tasks already spawned on the runtime must be aborted explicitly.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 310,
+        "eval_count": 268,
+        "total_duration": 3890000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2940000000,
+        "first_any_token_secs": 0.55,
+        "first_content_token_secs": 0.55,
+        "total_elapsed_secs": 3.89
+      }
+    },
+    {
+      "role": "user",
+      "content": "How do I test cancellation deterministically without sleeping?",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "Use `tokio::time::pause()` with the current-thread runtime so wall-clock timers are driven by the test itself.\n\n```rust\n#[tokio::test(start_paused = true)]\nasync fn cancels_after_timeout() {\n    let handle = tokio::spawn(async {\n        tokio::time::sleep(std::time::Duration::from_secs(30)).await;\n        \"done\"\n    });\n\n    tokio::time::advance(std::time::Duration::from_secs(31)).await;\n    assert_eq!(handle.await.unwrap(), \"done\");\n}\n```\n\n| Knob | Effect |\n|---|---|\n| `start_paused = true` | Time starts frozen; `advance` moves it |\n| `yield_now().await` | Lets spawned tasks make progress between steps |\n| `tokio::time::timeout` | Wraps cancellation in an assertion |\n\nOne catch: never hold a `std::sync::Mutex` while advancing time — it is not `.await`-aware.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 268,
+        "eval_count": 172,
+        "total_duration": 2590000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 1830000000,
+        "first_any_token_secs": 0.36,
+        "first_content_token_secs": 0.36,
+        "total_elapsed_secs": 2.59
+      }
+    }
+  ]
+}

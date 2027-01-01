@@ -5,12 +5,12 @@
   "think": false,
   "pinned": false,
   "unread": false,
-  "updated_at": 1766016000000,
+  "updated_at": 1798623600000,
   "messages": [
     {
       "role": "user",
-      "content": "Why is the sky blue?",
-      "display": "Why is the sky blue?",
+      "content": "Why is the sky blue? Give the physics and a quick numerical estimate.",
+      "display": null,
       "files": [],
       "images": [],
       "image_names": [],
@@ -18,12 +18,22 @@
     },
     {
       "role": "assistant",
-      "content": "Air molecules scatter sunlight much more strongly at short (blue) wavelengths than at long (red) wavelengths — this is Rayleigh scattering, with intensity proportional to $1/\\lambda^4$. Blue light is scattered in every direction, so when you look away from the sun your eyes receive mostly scattered blue light. At sunset the path through the atmosphere is much longer, blue is scattered out entirely, and the direct beam is left reddened.",
+      "content": "Air molecules scatter sunlight much more strongly at short wavelengths than at long ones. This is **Rayleigh scattering**, whose cross-section scales as\n\n$$\\sigma \\propto \\frac{1}{\\lambda^4}$$\n\n## Wavelength dependence\n\n| Colour | Wavelength | Relative scattering |\n|---|---|---|\n| Violet | 400 nm | 1.00 |\n| Blue | 470 nm | 0.52 |\n| Green | 530 nm | 0.32 |\n| Red | 650 nm | 0.14 |\n\nBlue is scattered roughly four times as strongly as red. The upper atmosphere also absorbs much of the violet, and our eyes are less sensitive to violet, so the sky reads as pale blue.\n\nAt sunset the path through the atmosphere is much longer. Most blue light is scattered out of the direct beam, leaving the low sun orange-red.\n\n```python\ndef rayleigh(wavelength_nm: float) -> float:\n    return (470 / wavelength_nm) ** 4\n\nfor nm in (400, 470, 530, 650):\n    print(nm, round(rayleigh(nm), 2))\n```\n\nLooking away from the sun, you see scattered blue light from all directions; near the horizon the longer path adds more air and the sky pales.",
       "display": null,
       "files": [],
       "images": [],
       "image_names": [],
-      "metrics": null
+      "metrics": {
+        "prompt_eval_count": 64,
+        "eval_count": 216,
+        "total_duration": 3080000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2240000000,
+        "first_any_token_secs": 0.44,
+        "first_content_token_secs": 0.44,
+        "total_elapsed_secs": 3.08
+      }
     }
   ]
 }

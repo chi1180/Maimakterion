@@ -84,6 +84,10 @@ impl ChatRenderer {
             .web_context(&context)
             .user_content_manager(&content_manager)
             .build();
+        // WebKit paints an opaque page background by default. Make it fully
+        // transparent so the GTK window background shows through behind both
+        // the message log and the composer.
+        webview.set_background_color(&gtk4::gdk::RGBA::new(0.0, 0.0, 0.0, 0.0));
         security::configure(&webview);
         let loaded = Arc::new(Mutex::new(false));
         let queue = Arc::new(Mutex::new(Vec::<String>::new()));

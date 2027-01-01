@@ -5,12 +5,12 @@
   "think": false,
   "pinned": false,
   "unread": false,
-  "updated_at": 1766188800000,
+  "updated_at": 1798719300000,
   "messages": [
     {
       "role": "user",
-      "content": "Explain Euler's identity in one paragraph.",
-      "display": "Explain Euler's identity in one paragraph.",
+      "content": "Explain Euler's identity in detail, with intuition and a quick derivation.",
+      "display": null,
       "files": [],
       "images": [],
       "image_names": [],
@@ -18,12 +18,22 @@
     },
     {
       "role": "assistant",
-      "content": "Euler's identity, $e^{i\\pi} + 1 = 0$, links five fundamental constants — $e$, $i$, $\\pi$, $1$ and $0$ — in a single equation. It is a special case of Euler's formula $e^{ix} = \\cos x + i\\sin x$ evaluated at $x = \\pi$: rotating one full half-turn on the complex unit circle lands on $-1$, so $e^{i\\pi} = -1$, and moving it back to the origin gives the identity.",
+      "content": "## The identity\n\n$$e^{i\\pi} + 1 = 0$$\n\nIt links five fundamental constants — $e$, $i$, $\\pi$, $1$ and $0$ — in one equation.\n\n## Intuition on the complex plane\n\nEuler's formula says that $e^{ix} = \\cos x + i\\sin x$. Multiplying by $e^{ix}$ rotates a point on the unit circle by $x$ radians. At $x = \\pi$ you have rotated exactly half a turn:\n\n$$e^{i\\pi} = \\cos\\pi + i\\sin\\pi = -1 + 0i$$\n\nMove the $-1$ to the left side and the identity appears.\n\n## From Taylor series\n\n| Constant | Series |\n|---|---|\n| $e^z$ | $\\sum_{n=0}^{\\infty} \\frac{z^n}{n!}$ |\n| $\\cos x$ | $\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n}}{(2n)!}$ |\n| $\\sin x$ | $\\sum_{n=0}^{\\infty} \\frac{(-1)^n x^{2n+1}}{(2n+1)!}$ |\n\nSubstituting $z = ix$ and grouping even and odd powers gives $e^{ix} = \\cos x + i\\sin x$; setting $x=\\pi$ yields the identity.[^1]\n\n```python\nimport cmath, math\nvalue = cmath.exp(1j * math.pi)\nprint(round(value.real, 12), round(value.imag, 12))  # -1.0 0.0\n```\n\n[^1]: The series converges for every complex $z$, so rearranging terms is valid.",
       "display": null,
       "files": [],
       "images": [],
       "image_names": [],
-      "metrics": null
+      "metrics": {
+        "prompt_eval_count": 72,
+        "eval_count": 292,
+        "total_duration": 3800000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 2880000000,
+        "first_any_token_secs": 0.52,
+        "first_content_token_secs": 0.52,
+        "total_elapsed_secs": 3.8
+      }
     }
   ]
 }

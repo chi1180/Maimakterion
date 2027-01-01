@@ -1,38 +1,44 @@
 {
   "id": "demo-attachments",
-  "title": "Image & text attachments",
+  "title": "Image and text attachments",
   "model": "qwen4:latest",
   "think": true,
   "pinned": false,
   "unread": false,
-  "updated_at": 1766275140000,
+  "updated_at": 1798767720000,
   "messages": [
     {
       "role": "user",
-      "content": "What is in this image?\n\n--- notes.txt ---\nTODO: write release notes\nTODO: take screenshots for the README",
-      "display": "What is in this image?",
-      "files": ["notes.txt"],
-      "images": ["demo-image.png"],
-      "image_names": ["photo.png"],
+      "content": "What is in this image? Use the attached notes to suggest a README caption.\n\n--- notes.txt ---\nTODO: write release notes\nTODO: take screenshots for the README\nBump version to 0.2.0\n",
+      "display": "What is in this image? Use the attached notes to suggest a README caption.",
+      "files": [
+        "notes.txt"
+      ],
+      "images": [
+        "demo-image.png"
+      ],
+      "image_names": [
+        "photo.png"
+      ],
       "metrics": null
     },
     {
       "role": "assistant",
-      "content": "The attached image is a simple test graphic — a gradient placeholder used for documentation screenshots.\n\nI also saw the attached text file `notes.txt` with two TODO items. Vision support comes from the selected model's `vision` capability: attachments are rejected with a clear message when the model lacks it.",
+      "content": "The attached image is a 640×400 gradient placeholder used for the documentation screenshots — blue on the left blending into green on the right.\n\nFrom `notes.txt` I can see three items: write release notes, take screenshots for the README, and bump the version to `0.2.0`.\n\nA concise caption for the README:\n\n| Attachment type | How it is sent | Where it lives |\n|---|---|---|\n| Image | Base64 images in the Ollama chat request | `attachments/<conversation-id>/` |\n| Text file | Inlined into the prompt under a `--- name ---` header | Stored as a display name only |\n\nPaste (`Ctrl+V`), drag & drop, or use the add button to attach files. Image attachments require a model with the `vision` capability; text files work with any model.",
       "display": null,
       "files": [],
       "images": [],
       "image_names": [],
       "metrics": {
         "prompt_eval_count": 96,
-        "eval_count": 118,
-        "total_duration": 2100000000,
+        "eval_count": 138,
+        "total_duration": 2430000000,
         "load_duration": 0,
-        "prompt_eval_duration": 340000000,
+        "prompt_eval_duration": 150000000,
         "eval_duration": 1620000000,
         "first_any_token_secs": 0.41,
         "first_content_token_secs": 0.41,
-        "total_elapsed_secs": 2.8
+        "total_elapsed_secs": 2.43
       }
     }
   ]

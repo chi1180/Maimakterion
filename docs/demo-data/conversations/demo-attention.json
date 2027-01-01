@@ -1,0 +1,39 @@
+{
+  "id": "demo-attention",
+  "title": "Transformer attention from scratch",
+  "model": "qwen4:latest",
+  "think": true,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1798371000000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Explain scaled dot-product attention from scratch, with shapes and a minimal PyTorch implementation.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "## Scaled dot-product attention\n\nEach token is projected into a query, key and value. The attention weight between query $i$ and key $j$ is\n\n$$\\alpha_{ij} = \\frac{\\exp(q_i \\cdot k_j / \\sqrt{d_k})}{\\sum_m \\exp(q_i \\cdot k_m / \\sqrt{d_k})}$$\n\nand the output for token $i$ is the weighted sum $o_i = \\sum_j \\alpha_{ij} v_j$. In matrix form:\n\n$$\\mathrm{Attention}(Q, K, V) = \\mathrm{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V$$\n\nThe $\\sqrt{d_k}$ scaling keeps logits from growing with the embedding width, which would saturate the softmax and stall gradients.\n\n## Tensor shapes\n\n| Tensor | Shape | Meaning |\n|---|---|---|\n| $Q, K, V$ | $(B, H, T, d_k)$ | batch, heads, tokens, head width |\n| $QK^\\top$ | $(B, H, T, T)$ | score matrix per head |\n| weights | $(B, H, T, T)$ | softmax over the last axis |\n| output | $(B, H, T, d_k)$ | weighted values |\n\n## Minimal PyTorch implementation\n\n```python\nimport math, torch\nimport torch.nn.functional as F\n\ndef attention(q, k, v, causal=True):\n    d_k = q.size(-1)\n    scores = q @ k.transpose(-2, -1) / math.sqrt(d_k)\n    if causal:\n        t = scores.size(-1)\n        mask = torch.triu(torch.ones(t, t, dtype=torch.bool), diagonal=1)\n        scores = scores.masked_fill(mask, float(\"-inf\"))\n    weights = F.softmax(scores, dim=-1)\n    return weights @ v, weights\n```\n\n## Checklist\n\n- [x] Project inputs into $Q$, $K$, $V$\n- [x] Scale by $1/\\sqrt{d_k}$ before the softmax\n- [x] Apply a causal mask before softmax when generating\n- [ ] Concatenate heads and project back (multi-head wrapper)\n\nMulti-head attention simply runs this block $H$ times in parallel with $d_k = d_{\\text{model}} / H$ and concatenates the results.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 156,
+        "eval_count": 402,
+        "total_duration": 5320000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 150000000,
+        "eval_duration": 4210000000,
+        "first_any_token_secs": 0.71,
+        "first_content_token_secs": 0.71,
+        "total_elapsed_secs": 5.32
+      }
+    }
+  ]
+}

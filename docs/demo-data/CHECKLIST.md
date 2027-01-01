@@ -6,9 +6,9 @@ names; the README references them.
 
 | # | File name | View | What to show |
 |---|---|---|---|
-| 1 | `chat-rich.png` | Main chat | The pinned "Markdown, math & code rendering" conversation: GFM table, task list, KaTeX inline + display math, highlighted Rust code block |
+| 1 | `chat-rich.png` | Main chat | The pinned "Markdown, math and code rendering" conversation: GFM table, task list, KaTeX inline + display math, highlighted Rust code block |
 | 2 | `sidebar.png` | Left panel | Sidebar with the pinned conversation on top, the unread "Weekly planning" row, title-search box, and the row context menu open on one conversation |
-| 3 | `attachments.png` | Composer + log | The "Image & text attachments" conversation: image thumbnail in the message log and attached-file chips in the composer |
+| 3 | `attachments.png` | Composer + log | The "Image and text attachments" conversation: image thumbnail in the message log and attached-file chips in the composer |
 | 4 | `search.png` | Search dialog | `Ctrl+Shift+F` semantic search with results (needs `nomic-embed-text` pulled and indexing finished) |
 | 5 | `settings.png` | Settings page | `Ctrl+,` — Ollama URL, default model, `num_ctx` |
 | 6 | `metrics.png` | Optional | Message Details tooltip showing token counts / timings for the assistant answer |
