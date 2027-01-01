@@ -130,6 +130,7 @@ body {
 
 .empty .empty-orb {
   margin-top: 24px;
+  padding: 16px;
   line-height: 0;
 }
 
@@ -309,13 +310,13 @@ body {
 
 .orb-glow {
   position: absolute;
-  inset: -18%;
+  inset: -35%;
   border-radius: 50%;
   background: radial-gradient(
-    circle at 50% 44%,
+    circle closest-side at 50% 50%,
     color-mix(in srgb, var(--orb-to) 34%, transparent) 0%,
     color-mix(in srgb, var(--orb-from) 22%, transparent) 45%,
-    transparent 72%
+    transparent 85%
   );
   opacity: 0.55;
   filter: blur(1px);

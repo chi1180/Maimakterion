@@ -1,0 +1,29 @@
+{
+  "id": "demo-planning",
+  "title": "Weekly planning",
+  "model": "qwen4:latest",
+  "think": false,
+  "pinned": false,
+  "unread": true,
+  "updated_at": 1766275080000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Draft a short weekly plan: docs, tests, release.",
+      "display": "Draft a short weekly plan: docs, tests, release.",
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "Here is a compact plan:\n\n- **Mon** — finish README and screenshots\n- **Tue** — run the full test suite, fix regressions\n- **Wed** — review open issues and label them\n- **Thu** — cut the release, write the changelog\n- **Fri** — soak the release build, no new features",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    }
+  ]
+}

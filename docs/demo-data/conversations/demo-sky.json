@@ -1,0 +1,29 @@
+{
+  "id": "demo-sky",
+  "title": "Why is the sky blue?",
+  "model": "qwen4:latest",
+  "think": false,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1766016000000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Why is the sky blue?",
+      "display": "Why is the sky blue?",
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "Air molecules scatter sunlight much more strongly at short (blue) wavelengths than at long (red) wavelengths — this is Rayleigh scattering, with intensity proportional to $1/\\lambda^4$. Blue light is scattered in every direction, so when you look away from the sun your eyes receive mostly scattered blue light. At sunset the path through the atmosphere is much longer, blue is scattered out entirely, and the direct beam is left reddened.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    }
+  ]
+}

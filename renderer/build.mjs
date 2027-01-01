@@ -1,7 +1,7 @@
 // Bundles the chat renderer into ../assets, which the Rust binary embeds.
 // Run `npm install && npm run build` in this directory after changing sources.
 import { build } from "esbuild";
-import { cp, mkdir, readdir, rm, unlink } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,7 +22,21 @@ await build({
 });
 
 await cp(join(here, "src", "index.html"), join(out, "index.html"));
-await cp(join(here, "src", "style.css"), join(out, "style.css"));
+const styleParts = [
+  "theme.css",
+  "layout.css",
+  "orb.css",
+  "messages.css",
+  "markdown.css",
+  "code.css",
+  "extras.css",
+];
+const styles = await Promise.all(
+  styleParts.map((file) =>
+    readFile(join(here, "src", "styles", file), "utf8"),
+  ),
+);
+await writeFile(join(out, "style.css"), styles.join(""));
 await cp(
   join(here, "node_modules", "katex", "dist", "katex.min.css"),
   join(out, "vendor", "katex.min.css"),

@@ -1,0 +1,39 @@
+{
+  "id": "demo-rich-rendering",
+  "title": "Markdown, math & code rendering",
+  "model": "qwen4:latest",
+  "think": true,
+  "pinned": true,
+  "unread": false,
+  "updated_at": 1766275200000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Show me what the message renderer supports: tables, task lists, math, code and footnotes.",
+      "display": "Show me what the message renderer supports: tables, task lists, math, code and footnotes.",
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "Here is a quick tour of everything the WebKit renderer handles.\n\n## Tables (GFM)\n\n| Feature | Syntax | Notes |\n|---|---|---|\n| Tables | `\\| a \\| b \\|` | column alignment works |\n| Task lists | `- [x]` | checkboxes render as lists |\n| Footnotes | `[^1]` | resolved at the bottom |\n\n## Task lists\n\n- [x] Markdown headings and emphasis\n- [x] Syntax-highlighted code\n- [ ] Everything else[^1]\n\n## Math (KaTeX)\n\nInline math like $e^{i\\pi} + 1 = 0$ works, and so do display blocks:\n\n$$\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}$$\n\n## Code\n\n```rust\nfn main() {\n    let greeting = \"hello\";\n    println!(\"{greeting}, world!\");\n}\n```\n\n[^1]: Footnotes are collected at the end of the message.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 128,
+        "eval_count": 342,
+        "total_duration": 4210000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 610000000,
+        "eval_duration": 3480000000,
+        "first_any_token_secs": 0.62,
+        "first_content_token_secs": 0.62,
+        "total_elapsed_secs": 6.4
+      }
+    }
+  ]
+}

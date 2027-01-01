@@ -1,0 +1,70 @@
+.footnotes {
+  margin-top: 1.4em;
+  padding-top: 0.8em;
+  border-top: 1px solid var(--border);
+  font-size: 0.9em;
+  color: var(--dim);
+}
+
+.footnotes-sep {
+  display: none;
+}
+
+details {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 0 0 0.9em;
+  background: var(--code-bg);
+}
+
+details summary {
+  cursor: pointer;
+  color: var(--dim);
+  font-size: 0.92em;
+}
+
+details.thinking {
+  margin-bottom: 12px;
+}
+
+details.thinking summary {
+  font-weight: 600;
+  user-select: none;
+}
+
+details.thinking[open] summary {
+  margin-bottom: 6px;
+}
+
+.thinking-body {
+  color: var(--dim);
+  font-size: 0.93em;
+  border-top: 1px solid var(--border);
+  margin-top: 6px;
+  padding-top: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.thinking-body > :last-child {
+  margin-bottom: 0;
+}
+
+.streaming .msg-body::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.16em;
+  background: var(--fg);
+  border-radius: 2px;
+  animation: blink 1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}

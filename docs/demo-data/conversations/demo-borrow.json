@@ -1,0 +1,29 @@
+{
+  "id": "demo-borrow",
+  "title": "Rust borrow checker question",
+  "model": "qwen4:latest",
+  "think": false,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1766102400000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Why does this not compile?\n\n```rust\nlet v = vec![1, 2, 3];\nlet first = &v[0];\nv.push(4);\nprintln!(\"{first}\");\n```",
+      "display": "Why does this not compile? (borrow checker question)",
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "Because `v.push(4)` may need to reallocate the buffer, which would invalidate the borrow `first`. Rust forbids holding a shared borrow across a call that could mutably borrow the same value (`&Vec` outlives the `push`). Fixes: read the value before pushing, clone it, or use `Vec::try_reserve` style patterns where the borrow can be proven stable.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    }
+  ]
+}

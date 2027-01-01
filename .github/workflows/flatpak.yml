@@ -1,0 +1,55 @@
+name: Flatpak
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flatpak
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder
+
+      - name: Install GNOME SDK and Rust extension
+        run: |
+          flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y flathub \
+            org.gnome.Platform//51 \
+            org.gnome.Sdk//51 \
+            org.freedesktop.Sdk.Extension.rust-stable//26.08
+
+      - name: Build Flatpak
+        run: |
+          flatpak-builder --user --force-clean --repo=repo --default-branch=stable \
+            build-dir flatpak/io.github.chi1180.Maimakterion.yml
+
+      - name: Bundle Flatpak
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION//\//-}"
+          flatpak build-bundle repo "Maimakterion-${VERSION}-x86_64.flatpak" \
+            io.github.chi1180.Maimakterion stable
+
+      - name: Upload Flatpak artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Maimakterion-flatpak
+          path: Maimakterion-*.flatpak
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Maimakterion-*.flatpak
+          generate_release_notes: true

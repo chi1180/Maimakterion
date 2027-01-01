@@ -1,0 +1,1 @@
+# Screenshots live here. See ../demo-data/CHECKLIST.md for the list of views.

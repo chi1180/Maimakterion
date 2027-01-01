@@ -1,0 +1,29 @@
+{
+  "id": "demo-euler",
+  "title": "Euler's identity, explained simply",
+  "model": "qwen4:latest",
+  "think": false,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1766188800000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "Explain Euler's identity in one paragraph.",
+      "display": "Explain Euler's identity in one paragraph.",
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "Euler's identity, $e^{i\\pi} + 1 = 0$, links five fundamental constants — $e$, $i$, $\\pi$, $1$ and $0$ — in a single equation. It is a special case of Euler's formula $e^{ix} = \\cos x + i\\sin x$ evaluated at $x = \\pi$: rotating one full half-turn on the complex unit circle lands on $-1$, so $e^{i\\pi} = -1$, and moving it back to the origin gives the identity.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": null
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+app-id: io.github.chi1180.Maimakterion
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: maimakterion
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+
+modules:
+  - name: maimakterion
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/maimakterion/cargo
+    build-commands:
+      - cargo build --release --locked --offline
+      - install -Dm755 target/release/Maimakterion /app/bin/maimakterion
+      - install -Dm644 data/io.github.chi1180.Maimakterion.desktop /app/share/applications/io.github.chi1180.Maimakterion.desktop
+      - install -Dm644 data/io.github.chi1180.Maimakterion.metainfo.xml /app/share/metainfo/io.github.chi1180.Maimakterion.metainfo.xml
+      - install -Dm644 data/io.github.chi1180.Maimakterion.svg /app/share/icons/hicolor/scalable/apps/io.github.chi1180.Maimakterion.svg
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - .flatpak-builder
+          - .serena
+          - build-dir
+          - repo
+          - target
+      - cargo-sources.json

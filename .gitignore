@@ -1,3 +1,7 @@
 /target
 /renderer/node_modules
 *.ui_part
+/.flatpak-builder/
+/build-dir/
+/repo/
+*.flatpak

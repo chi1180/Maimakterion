@@ -1,0 +1,39 @@
+{
+  "id": "demo-attachments",
+  "title": "Image & text attachments",
+  "model": "qwen4:latest",
+  "think": true,
+  "pinned": false,
+  "unread": false,
+  "updated_at": 1766275140000,
+  "messages": [
+    {
+      "role": "user",
+      "content": "What is in this image?\n\n--- notes.txt ---\nTODO: write release notes\nTODO: take screenshots for the README",
+      "display": "What is in this image?",
+      "files": ["notes.txt"],
+      "images": ["demo-image.png"],
+      "image_names": ["photo.png"],
+      "metrics": null
+    },
+    {
+      "role": "assistant",
+      "content": "The attached image is a simple test graphic — a gradient placeholder used for documentation screenshots.\n\nI also saw the attached text file `notes.txt` with two TODO items. Vision support comes from the selected model's `vision` capability: attachments are rejected with a clear message when the model lacks it.",
+      "display": null,
+      "files": [],
+      "images": [],
+      "image_names": [],
+      "metrics": {
+        "prompt_eval_count": 96,
+        "eval_count": 118,
+        "total_duration": 2100000000,
+        "load_duration": 0,
+        "prompt_eval_duration": 340000000,
+        "eval_duration": 1620000000,
+        "first_any_token_secs": 0.41,
+        "first_content_token_secs": 0.41,
+        "total_elapsed_secs": 2.8
+      }
+    }
+  ]
+}

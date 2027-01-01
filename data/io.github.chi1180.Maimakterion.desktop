@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Maimakterion
 Comment=Chat with local Ollama models
-Exec=Maimakterion
+Exec=maimakterion
 Icon=io.github.chi1180.Maimakterion
 Terminal=false
 Type=Application
